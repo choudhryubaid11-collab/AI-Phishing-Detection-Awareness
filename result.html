@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Scan Result - AI-Based Phishing Website Detector">
+    <title>Scan Result | AI PhishDetect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .result-page .container { max-width: 1100px; margin: 0 auto; }
+        .verdict-card { max-width: 700px; margin: 0 auto 2rem auto; }
+        .middle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; align-items: start; }
+        .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; align-items: start; }
+        @media (max-width: 900px) { .middle-grid, .bottom-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="globe-container">
+    <div class="globe"></div>
+    <div class="float-1"></div>
+    <div class="float-2"></div>
+    <div class="float-3"></div>
+    <div class="globe-dot" style="top: 20%; left: 20%; animation-delay: 0s;"></div>
+    <div class="globe-dot" style="top: 80%; left: 80%; animation-delay: 1s;"></div>
+    <div class="globe-dot" style="top: 40%; left: 60%; animation-delay: 2s;"></div>
+    <div class="globe-dot" style="top: 70%; left: 30%; animation-delay: 0.5s;"></div>
+    <div class="globe-dot" style="top: 10%; left: 90%; animation-delay: 1.5s;"></div>
+    <div class="network-line" style="top: 25%; left: 10%; width: 200px; animation-delay: 0s;"></div>
+    <div class="network-line" style="top: 60%; right: 15%; width: 150px; animation-delay: 1s;"></div>
+    <div class="network-line" style="top: 45%; left: 30%; width: 100px; animation-delay: 2s;"></div>
+</div>
+
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="nav-brand">
+            <div class="shield">🛡️</div>
+            AI PhishDetect
+        </a>
+        <ul class="nav-links">
+            <li><a href="/">New Scan</a></li>
+        </ul>
+    </div>
+</nav>
+{% if error %}
+<section class="hero">
+    <div class="container">
+        <div style="text-align:center;">
+            <h1>Scan Error</h1>
+            <p style="color:var(--text-light); font-size:1.125rem;">{{ error }}</p>
+            <a href="/" class="btn btn-primary" style="margin-top:1.5rem;">Try Again</a>
+        </div>
+    </div>
+</section>
+{% else %}
+<section class="result-page">
+    <div class="container">
+        <div class="result-header">
+            <h1>Scan Complete</h1>
+            <div class="url-display">{{ url }}</div>
+        </div>
+
+        <div class="verdict-card {% if is_phishing %}verdict-phishing{% else %}verdict-legitimate{% endif %}">
+            <div class="verdict-icon" style="{% if is_phishing %}background:#fef2f2;color:#ef4444;box-shadow:0 0 0 10px #fecaca33;{% else %}background:#f0fdf4;color:#10b981;box-shadow:0 0 0 10px #bbf7d033;{% endif %}">
+                {% if is_phishing %}⚠️{% else %}✅{% endif %}
+            </div>
+            <h2>{{ label }} Website</h2>
+            <div class="confidence">
+                {% if is_phishing %}
+                AI Phishing Estimate: <strong>{{ phishing_probability }}%</strong>
+                {% else %}
+                AI Legitimacy Estimate: <strong>{{ legitimacy_score }}%</strong>
+                {% endif %}
+            </div>
+            <div class="confidence-bar {% if is_phishing %}confidence-phishing{% else %}confidence-legitimate{% endif %}">
+                {% if is_phishing %}
+                <div class="confidence-fill" style="width: {{ phishing_probability }}%; background:#ef4444;"></div>
+                {% else %}
+                <div class="confidence-fill" style="width: {{ legitimacy_score }}%; background:#10b981;"></div>
+                {% endif %}
+            </div>
+            <div class="feature-row"><span class="label">Phishing Probability (AI)</span><strong>{{ phishing_probability }}%</strong></div>
+            {% if is_insecure_http %}
+            <div style="margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-size: 0.9rem; font-weight: 600; line-height: 1.6; text-align: center;">
+                🔓 INSECURE CONNECTION - HTTP Detected, Not HTTPS<br>
+                <span style="color: #fbbf24;">⚠️ WARNING: Your data is NOT encrypted. Do NOT enter password on this site.</span>
+            </div>
+            {% endif %}
+            <p style="margin-top:.5rem;color:var(--text-light);font-size:.85rem;">AI estimates are not a guarantee of website safety.</p>
+            <p style="margin-top:1rem; color:var(--text-light); font-size:0.95rem;">
+                {% if is_phishing %}
+                This URL shows characteristics commonly associated with phishing websites. Proceed with extreme caution.
+                {% else %}
+                This URL appears to be legitimate based on our AI analysis.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="middle-grid">
+            <div class="details-card">
+                <h3>🌐 Domain & Connection Checks</h3>
+                <div class="feature-row"><span class="label">Resolved IP Address(es)</span><span class="value">{{ connection.ip_address }}</span></div>
+                <div class="feature-row"><span class="label">Input Protocol</span><span class="value">{{ connection.input_protocol }}</span></div>
+                <div class="feature-row"><span class="label">Final URL</span><span class="value" style="overflow-wrap:anywhere">{{ connection.final_url }}</span></div>
+                <div class="feature-row"><span class="label">Final Protocol</span><span class="value">{{ connection.final_protocol }}</span></div>
+                <div class="feature-row"><span class="label">HTTPS Redirect</span><span class="value">{% if connection.https_redirect %}Detected{% elif connection.input_protocol == 'HTTPS' %}Already HTTPS{% else %}Not detected{% endif %}</span></div>
+                <div class="feature-row"><span class="label">HTTP Response</span><span class="value">{{ connection.redirect_status }}</span></div>
+                <div class="feature-row"><span class="label">Redirect Count</span><span class="value">{{ connection.redirect_count }}</span></div>
+                <p style="color:var(--text-light);font-size:.85rem;margin-top:.75rem;">{{ connection.connection_note }}</p>
+            </div>
+
+            <div class="details-card">
+                <h3>🔍 Technical Analysis</h3>
+                {% if features %}
+                <div class="feature-row"><span class="label">URL Length</span><span class="value">{{ features.url_length }}</span></div>
+                <div class="feature-row"><span class="label">Domain Length</span><span class="value">{{ features.domain_length }}</span></div>
+                <div class="feature-row"><span class="label">Has HTTPS</span><span class="value">{% if features.has_https %}Yes{% else %}No{% endif %}</span></div>
+                <div class="feature-row"><span class="label">Has @ Symbol</span><span class="value">{% if features.has_at_symbol %}Yes{% else %}No{% endif %}</span></div>
+                <div class="feature-row"><span class="label">Has IP Address</span><span class="value">{% if features.has_ip_address %}Yes{% else %}No{% endif %}</span></div>
+                <div class="feature-row"><span class="label">Subdomain Count</span><span class="value">{{ features.subdomain_count }}</span></div>
+                <div class="feature-row"><span class="label">Suspicious Keywords</span><span class="value">{{ features.suspicious_keyword_count }}</span></div>
+                <div class="feature-row"><span class="label">Is URL Shortened</span><span class="value">{% if features.is_shortened %}Yes{% else %}No{% endif %}</span></div>
+                <div class="feature-row"><span class="label">Digit Ratio (Domain)</span><span class="value">{{ '%.2f'|format(features.digit_ratio_domain) }}</span></div>
+                <div class="feature-row"><span class="label">TLD Length</span><span class="value">{{ features.tld_length }}</span></div>
+                {% else %}
+                <p style="color:var(--text-light);">No feature data available.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bottom-grid">
+            <div class="info-card">
+                <h3>⚡ Quick Actions</h3>
+                <ul>
+                    <li><strong>URL:</strong> {{ url }}</li>
+                    <li><strong>Status:</strong> <span class="badge {% if is_phishing %}badge-phishing{% else %}badge-legitimate{% endif %}">{{ label }}</span></li>
+                    <li><strong>Legitimacy estimate:</strong> {{ legitimacy_score }}%</li>
+                    <li><strong>Phishing probability:</strong> {{ phishing_probability }}%</li>
+                    <li><strong>IP address:</strong> {{ connection.ip_address }}</li>
+                </ul>
+            </div>
+            <div class="info-card">
+                <h3>🛡️ Safety Tips</h3>
+                <ul>
+                    <li>Never enter passwords on suspicious sites</li>
+                    <li>Check the domain spelling carefully</li>
+                    <li>Look for HTTPS and a valid padlock icon</li>
+                    <li>Hover over links to see the real destination</li>
+                </ul>
+                <button class="btn btn-outline" style="width:100%; margin-top:0.5rem;" onclick="window.location.href='/'">Scan Another URL</button>
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endif %}
+
+<footer>
+    <div class="container">
+        <div class="footer-content">
+            <a href="/" class="footer-brand">
+                <div style="width:24px;height:24px;background:var(--primary);border-radius:6px;display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:1rem;">🛡️</div>
+                AI PhishDetect
+            </a>
+            <div class="footer-text">
+                &copy; 2026 AI-Based Phishing Website Detector. All rights reserved.
+            </div>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
